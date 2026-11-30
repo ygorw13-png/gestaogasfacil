@@ -1,6 +1,6 @@
 
 import { BarChart3, Users, Store, Package, ReceiptText, ListChecks,
-        Truck, CalendarCheck, Settings, Repeat, FileBarChart, MapPin, Printer , CloudOff } from "lucide-react";
+        Truck, CalendarCheck, Settings, Repeat, FileBarChart, MapPin, Printer , CloudOff, Wallet, DollarSign, BadgePercent, ScrollText } from "lucide-react";
 import { LucideIcon } from "lucide-react";
 
 export interface NavigationItem {
@@ -18,6 +18,9 @@ export interface AccordionNavItem {
     to: string;
     label: string;
     isEnd?: boolean;
+    /** Ícone e nome curto usados quando o menu lateral está recolhido. */
+    icon?: LucideIcon;
+    shortLabel?: string;
   }[];
 }
 
@@ -48,6 +51,21 @@ export const ordersNavItems: AccordionNavItem[] = [
       { to: "/entrance/historico-portaria", label: "Histórico da Portaria" },
       { to: "/relatorios/vasilhames", label: "Relatório de Vasilhames" },
       { to: "/formularios", label: "Formulários para Imprimir" }
+    ]
+  }
+];
+
+// Financeiro: despesas, frota e comissões
+export const financeNavItems: AccordionNavItem[] = [
+  {
+    icon: Wallet,
+    label: "Financeiro",
+    value: "financeiro",
+    items: [
+      { to: "/finance/expenses", label: "Despesas", icon: DollarSign },
+      { to: "/fleet", label: "Frota (veículos e custos)", icon: Truck, shortLabel: "Frota" },
+      { to: "/comissoes", label: "Comissões", icon: BadgePercent },
+      { to: "/finance/cheques", label: "Troca de Cheques", icon: ScrollText }
     ]
   }
 ];

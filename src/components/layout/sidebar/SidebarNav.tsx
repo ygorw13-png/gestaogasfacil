@@ -9,9 +9,13 @@ import { EntregadorNavigation } from "./categories/EntregadorNavigation";
 import { SidebarLink } from "./SidebarLink";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Users, Package, Repeat, FileBarChart } from "lucide-react";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { menuVisivel } from "@/lib/menusOcultos";
 
 export const SidebarNav = () => {
   const { isEntregador, isPortaria } = useUserRole();
+  const { ocultos } = useMenusOcultos();
+  const ver = (to: string) => menuVisivel(ocultos, to);
 
   if (isEntregador) {
     return (
@@ -31,10 +35,10 @@ export const SidebarNav = () => {
           <OrdersNavigation />
         </NavCategory>
         <NavCategory showSeparator>
-          <SidebarLink to="/clients" icon={Users} label="Clientes" />
-          <SidebarLink to="/recompra" icon={Repeat} label="Recompra" />
-          <SidebarLink to="/inventory" icon={Package} label="Estoque" />
-          <SidebarLink to="/relatorios/vasilhames" icon={FileBarChart} label="Relatório Vasilhames" />
+          {ver("/clients") && <SidebarLink to="/clients" icon={Users} label="Clientes" />}
+          {ver("/recompra") && <SidebarLink to="/recompra" icon={Repeat} label="Recompra" />}
+          {ver("/inventory") && <SidebarLink to="/inventory" icon={Package} label="Estoque" />}
+          {ver("/relatorios/vasilhames") && <SidebarLink to="/relatorios/vasilhames" icon={FileBarChart} label="Relatório Vasilhames" />}
         </NavCategory>
       </nav>
     );

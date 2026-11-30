@@ -10,6 +10,7 @@ import { DeliverySettings } from "./components/DeliverySettings";
 import { SecuritySettings } from "./components/SecuritySettings";
 import { PrinterSettings } from "./components/PrinterSettings";
 import { WhatsAppSettings } from "./components/WhatsAppSettings";
+import { MenuSettings } from "./components/MenuSettings";
 import { useUserRole } from "@/hooks/useUserRole";
 
 export default function Settings() {
@@ -25,7 +26,7 @@ export default function Settings() {
       </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="w-full justify-start lg:grid lg:grid-cols-9">
+        <TabsList className={`w-full justify-start lg:grid ${admin ? "lg:grid-cols-10" : "lg:grid-cols-8"}`}>
 
           <TabsTrigger value="usuarios">Usuários</TabsTrigger>
           <TabsTrigger value="estoque">Estoque</TabsTrigger>
@@ -36,6 +37,7 @@ export default function Settings() {
           <TabsTrigger value="impressora">Impressora</TabsTrigger>
           <TabsTrigger value="seguranca">Segurança</TabsTrigger>
           {admin && <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>}
+          {admin && <TabsTrigger value="menus">Menus</TabsTrigger>}
         </TabsList>
 
         
@@ -75,6 +77,12 @@ export default function Settings() {
         {admin && (
           <TabsContent value="whatsapp" className="mt-4">
             <WhatsAppSettings />
+          </TabsContent>
+        )}
+
+        {admin && (
+          <TabsContent value="menus" className="mt-4">
+            <MenuSettings />
           </TabsContent>
         )}
       </Tabs>

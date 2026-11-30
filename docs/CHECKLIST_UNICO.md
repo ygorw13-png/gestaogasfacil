@@ -165,3 +165,8 @@ Ver `docs/DECISOES_PENDENTES.md`.
 - [x] Aplicado no Cloud: migração 0021 (idêntica ao candidato 019); definição e privilégios conferidos (só postgres/service_role executam); pedidos, fila, vínculo do PC e configuração inalterados.
 - [ ] Frontend (login com retorno ao pedido, "Pedido indisponível") — publicação pendente.
 - [ ] Caminho Meta (não conectado, não selecionado) ainda usa o modelo de 8 campos — decisão pendente.
+
+## Ativar/desativar menus (candidato 020, 30/11/2026)
+- [x] Implementado: Configurações → Menus (só admin) liga/desliga menus e submenus do menu lateral; `configuracoes_sistema.menus_ocultos`; só visual, tela continua existindo; "Configurações" sempre visível; menu do entregador não muda.
+- [x] Testado: unitário `menusOcultos.test.ts` 3/3; build OK.
+- [ ] Pendente: aplicar candidato 020 no Cloud (aguarda autorização); conferir no navegador com login; publicar.

@@ -362,3 +362,6 @@ Endpoint `https://dufsbwslvnucptjwvtvd.supabase.co/functions/v1/whatsapp-desktop
 
 ## Atualização 16/11/2026 — aviso mínimo (candidato 019 aplicado no Cloud; frontend ainda não publicado)
 `g1/candidate/sql/019_aviso_link.sql` troca só o corpo de `_wd_texto` (aviso do Aplicativo do PC: número + link). Testes: `reset_com019.sh com_abertura` + `run_aviso019.py` (15/15) + `run_desktop018.py` (61/61). Telas: `src/utils/destinoLogin.ts`, Login, useLoginForm, MinhasEntregas. Cloud: migração 0021 (`drizzle/migrations/0021_g1_019_aviso_link.sql`, idêntica ao candidato) aplicada e conferida. Frontend: publicação pendente.
+
+## 30/11/2026 — Ativar/desativar menus (candidato 020)
+Telas prontas no preview (Configurações → Menus, admin). Candidato `g1/candidate/sql/020_menus_ocultos.sql` (coluna aditiva) AINDA NÃO aplicado no Cloud: até lá o menu lateral aparece completo e a aba mostra erro de carregamento. Sem suíte SQL própria (coluna sem regra nova; gravação usa as políticas admin já existentes). Não publicado.
