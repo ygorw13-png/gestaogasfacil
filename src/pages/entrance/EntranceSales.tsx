@@ -17,6 +17,8 @@ import HistoricoPortaria from "./HistoricoPortaria";
 import { DespesasPortariaTab } from "./components/despesas/DespesasPortariaTab";
 import { useSearchParams } from "react-router-dom";
 import { EntregasAbertasAviso } from "./components/orders/EntregasAbertasAviso";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { subVisivel } from "@/lib/menusOcultos";
 
 
 function EntranceSalesContent() {
@@ -40,6 +42,13 @@ function EntranceSalesContent() {
   const lateCount = useLateOrdersCount();
   const [openingDialogOpen, setOpeningDialogOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { ocultos } = useMenusOcultos();
+  const abasAtivas = {
+    pedidos: subVisivel(ocultos, "entrance", "/orders"),
+    acerto: subVisivel(ocultos, "entrance", "/entrance/acerto-entregadores"),
+    historico: subVisivel(ocultos, "entrance", "/entrance/historico-portaria"),
+    despesas: subVisivel(ocultos, "financeiro", "/finance/expenses"),
+  };
 
   // Abre o fechamento direto pelo lembrete das 17h (/entrance?fechamento=1)
   useEffect(() => {
@@ -70,6 +79,12 @@ function EntranceSalesContent() {
     }
   }, [searchParams, setSearchParams]);
 
+  // Um atalho antigo ou um link direto não pode abrir uma aba de módulo desativado.
+  const abaSelecionadaAtiva = tab === "balcao" || abasAtivas[tab as keyof typeof abasAtivas];
+  useEffect(() => {
+    if (!abaSelecionadaAtiva) setTab("balcao");
+  }, [abaSelecionadaAtiva]);
+
   const hasOpening = !loadingMovs && !!movimentacoes?.some((m) => m.tipo === "abertura");
 
   // Sugerir abertura do dia se não houver movimentação de abertura hoje
@@ -88,7 +103,7 @@ function EntranceSalesContent() {
             <Store size={14} />
             <span>Balcão</span>
           </TabsTrigger>
-          <TabsTrigger value="pedidos" className="flex items-center gap-2">
+          {abasAtivas.pedidos && (<TabsTrigger value="pedidos" className="flex items-center gap-2">
             <ShoppingCart size={14} />
             <span>Pedidos</span>
             {lateCount > 0 && (
@@ -96,19 +111,19 @@ function EntranceSalesContent() {
                 {lateCount}
               </span>
             )}
-          </TabsTrigger>
-          <TabsTrigger value="acerto" className="flex items-center gap-2">
+          </TabsTrigger>)}
+          {abasAtivas.acerto && (<TabsTrigger value="acerto" className="flex items-center gap-2">
             <Users size={14} />
             <span>Acerto Entregadores</span>
-          </TabsTrigger>
-          <TabsTrigger value="historico" className="flex items-center gap-2">
+          </TabsTrigger>)}
+          {abasAtivas.historico && (<TabsTrigger value="historico" className="flex items-center gap-2">
             <History size={14} />
             <span>Histórico Diário</span>
-          </TabsTrigger>
-          <TabsTrigger value="despesas" className="flex items-center gap-2">
+          </TabsTrigger>)}
+          {abasAtivas.despesas && (<TabsTrigger value="despesas" className="flex items-center gap-2">
             <Receipt size={14} />
             <span>Despesas</span>
-          </TabsTrigger>
+          </TabsTrigger>)}
         </TabsList>
 
 
@@ -147,21 +162,21 @@ function EntranceSalesContent() {
           <OpeningBalanceDialog open={openingDialogOpen} onOpenChange={setOpeningDialogOpen} />
         </TabsContent>
 
-        <TabsContent value="pedidos">
+        {abasAtivas.pedidos && (<TabsContent value="pedidos">
           <Orders />
-        </TabsContent>
+        </TabsContent>)}
 
-        <TabsContent value="acerto">
+        {abasAtivas.acerto && (<TabsContent value="acerto">
           <AcertoEntregadores />
-        </TabsContent>
+        </TabsContent>)}
 
-        <TabsContent value="historico">
+        {abasAtivas.historico && (<TabsContent value="historico">
           <HistoricoPortaria />
-        </TabsContent>
+        </TabsContent>)}
 
-        <TabsContent value="despesas">
+        {abasAtivas.despesas && (<TabsContent value="despesas">
           <DespesasPortariaTab />
-        </TabsContent>
+        </TabsContent>)}
       </Tabs>
 
     </div>

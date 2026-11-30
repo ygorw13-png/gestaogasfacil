@@ -167,7 +167,7 @@ Ver `docs/DECISOES_PENDENTES.md`.
 - [ ] Caminho Meta (não conectado, não selecionado) ainda usa o modelo de 8 campos — decisão pendente.
 
 ## Ativar/desativar menus (candidato 020, 30/11/2026)
-- [x] Implementado: Configurações → Menus (só admin) liga/desliga menus e submenus do menu lateral; `configuracoes_sistema.menus_ocultos`; só visual, tela continua existindo; "Configurações" sempre visível; menu do entregador não muda.
-- [x] Testado: unitário `menusOcultos.test.ts` 3/3; build OK.
+- [x] Implementado: Configurações → Menus (só admin) liga/desliga menus e submenus; `configuracoes_sistema.menus_ocultos`; módulo desativado também não gera tarefas/alertas no Painel/Dashboard, atalhos de lançamento ou abas internas ligadas; Frota desativada remove Combustível/Manutenção de Despesas; registros e bloqueios de segurança continuam intactos; "Configurações" sempre visível; menu do entregador não muda.
+- [x] Testado: `menusOcultos.test.ts`, `tarefasPainel.test.ts` e `shortcuts.test.ts` — 9/9; build OK.
 - [x] Aplicado no Cloud em 30/11/2026: migração 0022 (= candidato 020, coluna aditiva; conferida no banco, nenhuma loja com menu oculto).
 - [ ] Pendente: conferir no navegador com login; publicar.

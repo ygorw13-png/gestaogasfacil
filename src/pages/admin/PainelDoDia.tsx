@@ -23,6 +23,9 @@ import {
   useRotasHoje,
 } from "./hooks/usePainelDoDia";
 import { TarefasMensaisCard } from "./components/TarefasMensaisCard";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { menuVisivel, subVisivel } from "@/lib/menusOcultos";
+import { tarefasPainel } from "./utils/tarefasPainel";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -35,15 +38,18 @@ export default function PainelDoDia() {
   const { data: vencidas } = usePromissoriasVencidas();
   const { data: rotas } = useRotasHoje();
   const { alertas } = useAlertasPontos();
+  const { ocultos } = useMenusOcultos();
+  const estoqueAtivo = menuVisivel(ocultos, "/inventory");
+  const caixaAtivo = subVisivel(ocultos, "entrance", "/entrance");
+  const rotasAtivo = menuVisivel(ocultos, "/routes");
+  const pontosAtivo = menuVisivel(ocultos, "/pontos-revenda");
+  const promissoriasAtivo = menuVisivel(ocultos, "/promissory");
+  const dashboardAtivo = menuVisivel(ocultos, "/dashboard");
 
-  const pontosUrgentes = alertas.filter((a) => a.urgencia !== "ok");
+  const pontosUrgentes = pontosAtivo ? alertas.filter((a) => a.urgencia !== "ok") : [];
   const totalVencido = (vencidas ?? []).reduce((s, n) => s + n.value, 0);
 
-  const tarefas = [
-    { done: !!conferencia?.estoque_ok, label: "Conferir estoque" },
-    { done: !!conferencia?.caixa_ok, label: "Conferir caixa de ontem" },
-    { done: !!conferencia?.rotas_ok, label: "Definir rotas do dia" },
-  ];
+  const tarefas = tarefasPainel(ocultos, conferencia);
   const pendentes = tarefas.filter((t) => !t.done).length;
 
   return (
@@ -60,7 +66,7 @@ export default function PainelDoDia() {
       <TarefasMensaisCard />
 
       {/* 1. Estoque */}
-      <Card className={conferencia?.estoque_ok ? "border-emerald-500/50" : "border-primary/40"}>
+      {estoqueAtivo && (<Card className={conferencia?.estoque_ok ? "border-emerald-500/50" : "border-primary/40"}>
         <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -96,10 +102,10 @@ export default function PainelDoDia() {
             Abrir estoque <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
         </CardContent>
-      </Card>
+      </Card>)}
 
       {/* 2. Caixa de ontem */}
-      <Card className={conferencia?.caixa_ok ? "border-emerald-500/50" : "border-primary/40"}>
+      {caixaAtivo && (<Card className={conferencia?.caixa_ok ? "border-emerald-500/50" : "border-primary/40"}>
         <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -132,28 +138,30 @@ export default function PainelDoDia() {
             </Button>
           </div>
         </CardContent>
-      </Card>
+      </Card>)}
 
-      {/* 3. Rotas */}
-      <Card className={conferencia?.rotas_ok ? "border-emerald-500/50" : "border-primary/40"}>
+      {/* 3. Rotas e pontos de revenda */}
+      {(rotasAtivo || pontosAtivo) && (<Card className={conferencia?.rotas_ok ? "border-emerald-500/50" : "border-primary/40"}>
         <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Truck className="h-5 w-5" /> 3. Rotas do dia
+              <Truck className="h-5 w-5" /> {rotasAtivo ? "3. Rotas do dia" : "Pontos de revenda"}
             </CardTitle>
             <CardDescription>
-              {(rotas?.length ?? 0) === 0
-                ? "Nenhuma rota programada para hoje."
-                : `${rotas?.length} rota(s) programada(s).`}
+              {rotasAtivo
+                ? (rotas?.length ?? 0) === 0
+                  ? "Nenhuma rota programada para hoje."
+                  : `${rotas?.length} rota(s) programada(s).`
+                : "Acompanhe os pontos que precisam de reposição."}
             </CardDescription>
           </div>
-          <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-1 text-sm">
+          {rotasAtivo && (<label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-1 text-sm">
             <Checkbox
               checked={!!conferencia?.rotas_ok}
               onCheckedChange={(v) => marcar.mutate({ rotas_ok: !!v })}
             />
             Está ok
-          </label>
+          </label>)}
         </CardHeader>
         <CardContent className="space-y-3">
           {pontosUrgentes.length > 0 && (
@@ -180,18 +188,18 @@ export default function PainelDoDia() {
             </div>
           )}
           <div className="flex gap-2">
-            <Button variant="link" className="px-0" onClick={() => navigate("/routes")}>
+            {rotasAtivo && (<Button variant="link" className="px-0" onClick={() => navigate("/routes")}>
               Abrir rotas <ArrowRight className="ml-1 h-4 w-4" />
-            </Button>
-            <Button variant="link" className="px-0" onClick={() => navigate("/pontos-revenda")}>
+            </Button>)}
+            {pontosAtivo && (<Button variant="link" className="px-0" onClick={() => navigate("/pontos-revenda")}>
               Pontos de revenda <ArrowRight className="ml-1 h-4 w-4" />
-            </Button>
+            </Button>)}
           </div>
         </CardContent>
-      </Card>
+      </Card>)}
 
       {/* 4. Promissórias vencidas */}
-      <Card>
+      {promissoriasAtivo && (<Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <FileWarning className="h-5 w-5" /> Promissórias vencidas
@@ -235,11 +243,11 @@ export default function PainelDoDia() {
             Abrir promissórias <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
         </CardContent>
-      </Card>
+      </Card>)}
 
-      <Button variant="secondary" onClick={() => navigate("/dashboard")}>
+      {dashboardAtivo && (<Button variant="secondary" onClick={() => navigate("/dashboard")}>
         Ver dashboard completo
-      </Button>
+      </Button>)}
     </div>
   );
 }

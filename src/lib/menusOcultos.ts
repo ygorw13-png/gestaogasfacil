@@ -1,5 +1,5 @@
 // Menus e submenus que o administrador desativou (Configurações → Menus).
-// Desativar só esconde do menu lateral: a tela continua existindo e pode ser reativada.
+// Desativar esconde o item e suspende obrigações/atalhos ligados a ele, sem apagar dados.
 
 /** Menus que nunca podem ser ocultados (senão não haveria como reativar). */
 export const MENUS_FIXOS = ["/settings"];

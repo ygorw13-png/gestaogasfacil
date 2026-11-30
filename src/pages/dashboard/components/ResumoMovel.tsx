@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { formatCurrency } from "@/lib/formatUtils";
 import { useLateOrdersCount } from "@/hooks/useLateOrdersCount";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { menuVisivel, subVisivel } from "@/lib/menusOcultos";
 
 interface ResumoMovelProps {
   vendas: { valor: number; qtd: number };
@@ -12,6 +14,9 @@ interface ResumoMovelProps {
 /** Celular: vendas, recebimentos e pendências primeiro. Usa os mesmos números do painel completo. */
 export function ResumoMovel({ vendas, recebido, vencidas }: ResumoMovelProps) {
   const semEntregador = useLateOrdersCount();
+  const { ocultos } = useMenusOcultos();
+  const pedidosAtivo = subVisivel(ocultos, "entrance", "/orders");
+  const promissoriasAtivo = menuVisivel(ocultos, "/promissory");
   return (
     <section aria-label="Resumo do dia" className="grid grid-cols-2 gap-2 md:hidden">
       <div className="rounded-lg border bg-card p-3">
@@ -30,15 +35,15 @@ export function ResumoMovel({ vendas, recebido, vencidas }: ResumoMovelProps) {
           <div className="text-sm font-medium text-muted-foreground">Não comprovado</div>
         )}
       </div>
-      <Link to="/orders" className="flex min-h-11 flex-col justify-center rounded-lg border bg-card p-3">
+      {pedidosAtivo && (<Link to="/orders" className="flex min-h-11 flex-col justify-center rounded-lg border bg-card p-3">
         <span className="text-xs text-muted-foreground">Pedidos sem entregador</span>
         <span className={`text-lg font-bold ${semEntregador > 0 ? "text-destructive" : ""}`}>{semEntregador}</span>
-      </Link>
-      <Link to="/promissory" className="flex min-h-11 flex-col justify-center rounded-lg border bg-card p-3">
+      </Link>)}
+      {promissoriasAtivo && (<Link to="/promissory" className="flex min-h-11 flex-col justify-center rounded-lg border bg-card p-3">
         <span className="text-xs text-muted-foreground">Promissórias vencidas</span>
         <span className={`text-lg font-bold ${vencidas.qtd > 0 ? "text-destructive" : ""}`}>{vencidas.qtd}</span>
         <span className="text-xs text-muted-foreground">{formatCurrency(vencidas.valor)}</span>
-      </Link>
+      </Link>)}
     </section>
   );
 }

@@ -77,8 +77,9 @@ export function MenuSettings() {
       <CardHeader>
         <CardTitle>Menus</CardTitle>
         <CardDescription>
-          Escolha o que aparece no menu lateral da sua loja. Desativar não apaga nada: o item só fica
-          invisível e pode ser reativado aqui a qualquer momento. Vale para todos os usuários da loja.
+          Escolha o que aparece no menu lateral da sua loja. Desativar não apaga nada: o item fica
+          invisível e também deixa de exigir tarefas ou lançamentos ligados a ele em outras telas.
+          Registros antigos continuam no histórico. Vale para todos os usuários da loja.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-1">

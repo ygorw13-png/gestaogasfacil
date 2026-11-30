@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CalendarDays, FileMinus, FilePlus, Car, Wrench } from "lucide-react";
 import { DateRange } from "react-day-picker";
@@ -8,10 +8,15 @@ import FuelExpenses from "./components/FuelExpenses";
 import MaintenanceExpenses from "./components/MaintenanceExpenses";
 import MiscExpenses from "./components/MiscExpenses";
 import FixedExpenses from "./components/FixedExpenses";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { subVisivel } from "@/lib/menusOcultos";
 
 const toISO = (d?: Date) => (d ? d.toLocaleDateString("en-CA") : undefined);
 
 export default function Expenses() {
+  const { ocultos } = useMenusOcultos();
+  const frotaAtiva = subVisivel(ocultos, "financeiro", "/fleet");
+  const [tab, setTab] = useState("fuel");
   const today = new Date();
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: today,
@@ -22,6 +27,10 @@ export default function Expenses() {
     () => ({ from: toISO(dateRange?.from), to: toISO(dateRange?.to ?? dateRange?.from) }),
     [dateRange]
   );
+
+  useEffect(() => {
+    if (!frotaAtiva && (tab === "fuel" || tab === "maintenance")) setTab("misc");
+  }, [frotaAtiva, tab]);
 
   const isToday = range.from === toISO(new Date()) && range.to === toISO(new Date());
 
@@ -52,16 +61,18 @@ export default function Expenses() {
           : `Período: ${range.from ?? "-"} até ${range.to ?? "-"}`}
       </p>
 
-      <Tabs defaultValue="fuel" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 h-auto">
-          <TabsTrigger value="fuel" className="flex items-center gap-2">
-            <Car className="h-4 w-4" />
-            Combustível
-          </TabsTrigger>
-          <TabsTrigger value="maintenance" className="flex items-center gap-2">
-            <Wrench className="h-4 w-4" />
-            Manutenção
-          </TabsTrigger>
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
+        <TabsList className={`grid w-full ${frotaAtiva ? "grid-cols-4" : "grid-cols-2"} h-auto`}>
+          {frotaAtiva && (<>
+            <TabsTrigger value="fuel" className="flex items-center gap-2">
+              <Car className="h-4 w-4" />
+              Combustível
+            </TabsTrigger>
+            <TabsTrigger value="maintenance" className="flex items-center gap-2">
+              <Wrench className="h-4 w-4" />
+              Manutenção
+            </TabsTrigger>
+          </>)}
           <TabsTrigger value="misc" className="flex items-center gap-2">
             <FileMinus className="h-4 w-4" />
             Diversas
@@ -72,13 +83,15 @@ export default function Expenses() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="fuel">
-          <FuelExpenses range={range} />
-        </TabsContent>
+        {frotaAtiva && (<>
+          <TabsContent value="fuel">
+            <FuelExpenses range={range} />
+          </TabsContent>
 
-        <TabsContent value="maintenance">
-          <MaintenanceExpenses range={range} />
-        </TabsContent>
+          <TabsContent value="maintenance">
+            <MaintenanceExpenses range={range} />
+          </TabsContent>
+        </>)}
 
         <TabsContent value="misc">
           <MiscExpenses range={range} />

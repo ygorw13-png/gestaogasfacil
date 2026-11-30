@@ -1,6 +1,8 @@
 import { TrendingUp, TrendingDown, Package, Droplet, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/formatUtils";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { menuVisivel } from "@/lib/menusOcultos";
 
 export interface OverviewData {
   todaySalesValue: number;
@@ -25,6 +27,8 @@ interface OverviewCardsProps {
 }
 
 export function OverviewCards({ data }: OverviewCardsProps) {
+  const { ocultos } = useMenusOcultos();
+  const promissoriasAtivo = menuVisivel(ocultos, "/promissory");
   const positive = data.variation >= 0;
   const TrendIcon = positive ? TrendingUp : TrendingDown;
 
@@ -68,7 +72,7 @@ export function OverviewCards({ data }: OverviewCardsProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      {promissoriasAtivo && (<Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Promissórias</CardTitle>
           <AlertCircle className="h-4 w-4 text-destructive" />
@@ -79,7 +83,7 @@ export function OverviewCards({ data }: OverviewCardsProps) {
             {formatCurrency(data.promissoryValue)} · {data.promissoryOverdue} vencidas
           </p>
         </CardContent>
-      </Card>
+      </Card>)}
     </div>
   );
 }

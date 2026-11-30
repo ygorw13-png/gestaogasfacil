@@ -4,6 +4,8 @@ import { G1_ACOES } from "@/lib/g1/acoes";
 import { dataOperacional } from "@/lib/dataOperacional";
 import { useReembolsos, useReversoes } from "@/hooks/useReversoes";
 import { resumoReversoes } from "@/lib/g1/reversao";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
+import { subVisivel } from "@/lib/menusOcultos";
 
 const brl = (v: number) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -14,6 +16,8 @@ const brl = (v: number) => (Number(v) || 0).toLocaleString("pt-BR", { style: "cu
 export function ReversoesResumo() {
   const reversoes = useReversoes(60);
   const reembolsos = useReembolsos(60);
+  const { ocultos } = useMenusOcultos();
+  if (!subVisivel(ocultos, "entrance", "/reversoes")) return null;
   if (!G1_ACOES || reversoes.isError || reembolsos.isError || !reversoes.data || !reembolsos.data) return null;
   const hoje = dataOperacional();
   const deHoje = reversoes.data.filter((r) => r.data_operacao === hoje);

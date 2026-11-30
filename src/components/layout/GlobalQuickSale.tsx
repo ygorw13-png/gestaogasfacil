@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import QuickSaleDialog from "@/pages/orders/components/QuickSaleDialog";
 import { useUserRole } from "@/hooks/useUserRole";
-import { SHORTCUTS } from "@/lib/shortcuts";
+import { atalhoVisivel, SHORTCUTS } from "@/lib/shortcuts";
+import { useMenusOcultos } from "@/hooks/useMenusOcultos";
 import {
   Dialog,
   DialogContent,
@@ -21,11 +22,13 @@ export const GlobalQuickSale = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { isEntregador } = useUserRole();
+  const { ocultos } = useMenusOcultos();
+  const atalhos = useMemo(() => SHORTCUTS.filter((s) => atalhoVisivel(ocultos, s)), [ocultos]);
 
   useEffect(() => {
     if (isEntregador) return;
     const onKey = (e: KeyboardEvent) => {
-      const s = SHORTCUTS.find((x) => x.key === e.key);
+      const s = atalhos.find((x) => x.key === e.key);
       if (!s) return;
       e.preventDefault();
       if (s.action === "nova-venda") setIsOpen(true);
@@ -34,7 +37,7 @@ export const GlobalQuickSale = () => {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isEntregador, navigate]);
+  }, [isEntregador, navigate, atalhos]);
 
   if (isEntregador) return null;
 
@@ -59,7 +62,7 @@ export const GlobalQuickSale = () => {
             </DialogDescription>
           </DialogHeader>
           <ul className="space-y-2 text-sm">
-            {SHORTCUTS.map((s) => (
+            {atalhos.map((s) => (
               <li key={s.key} className="flex items-center justify-between gap-4">
                 <span className="text-muted-foreground">{s.label}</span>
                 <kbd className="rounded border bg-muted px-1.5 py-0.5 text-[11px] font-medium">
