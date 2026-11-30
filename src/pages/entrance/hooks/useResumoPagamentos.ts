@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useSalesHistory } from "./useSalesHistory";
+import { useSalesHistory, type HistorySale } from "./useSalesHistory";
 import { productKey } from "./useVendasHoje";
 
 export interface ProdutoQtd {
@@ -47,11 +47,15 @@ const GRUPOS: Record<string, { key: string; label: string; conferivel: boolean }
  * separando o valor do gás do valor da água e os agregados (revendedores),
  * que aparecem como categoria própria por nome.
  */
-export function useResumoPagamentos(date: string) {
+export function useResumoPagamentos(date: string, desde?: string | null) {
   const dateObj = useMemo(() => new Date(`${date}T00:00:00`), [date]);
-  const { data: sales = [], isLoading } = useSalesHistory(dateObj, dateObj);
+  const { data: sales = [], isLoading } = useSalesHistory(dateObj, dateObj, desde);
 
-  return useMemo(() => {
+  return useMemo(() => ({ isLoading, ...resumirPagamentos(sales) }), [sales, isLoading]);
+}
+
+/** Resumo por forma de pagamento a partir das vendas já lidas (usado também no retrato do fechamento). */
+export function resumirPagamentos(sales: HistorySale[]) {
     const map = new Map<string, ResumoCategoria>();
     let totalValor = 0;
     let totalQtd = 0;
@@ -113,7 +117,6 @@ export function useResumoPagamentos(date: string) {
         zeroProdutos()
       );
     return {
-      isLoading,
       categorias,
       agregados,
       totalAgregadosValor: agregados.reduce((a, c) => a + c.valor, 0),
@@ -126,6 +129,4 @@ export function useResumoPagamentos(date: string) {
       totalValor,
       totalQtd,
     };
-
-  }, [sales, isLoading]);
 }

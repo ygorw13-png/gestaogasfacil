@@ -31,11 +31,11 @@ const dayBounds = (dateStr: string) => {
 
 const emptyQuantities = (): QuantitiesByPayment => ({ p13: 0, p20: 0, p45: 0, water: 0 });
 
-export function useVendasPorData(dateStr: string | null) {
-  return useQuery({
-    queryKey: ["vendas_por_data", dateStr],
-    enabled: !!dateStr,
-    queryFn: async (): Promise<VendasPorData> => {
+/**
+ * Vendas da data. `desde`/`ate` (ISO) recortam o período de um fechamento:
+ * só entram vendas depois de `desde` e até `ate`.
+ */
+export async function fetchVendasPorData(dateStr: string | null, desde?: string | null, ate?: string | null): Promise<VendasPorData> {
       if (!dateStr) {
         return {
           totalSales: 0,
@@ -48,13 +48,15 @@ export function useVendasPorData(dateStr: string | null) {
         };
       }
       const { start, end } = dayBounds(dateStr);
-      const { data, error } = await supabase
+      let q = supabase
         .from("orders")
         .select("*")
         .eq("status", "delivered")
         .gte("delivered_at", start)
-        .lte("delivered_at", end)
-        .order("delivered_at", { ascending: false });
+        .lte("delivered_at", end);
+      if (desde) q = q.gt("delivered_at", desde);
+      if (ate) q = q.lte("delivered_at", ate);
+      const { data, error } = await q.order("delivered_at", { ascending: false });
 
       if (error) throw error;
 
@@ -106,7 +108,13 @@ export function useVendasPorData(dateStr: string | null) {
       })) as Sale[];
 
       return result;
-    },
+}
+
+export function useVendasPorData(dateStr: string | null, desde?: string | null) {
+  return useQuery({
+    queryKey: ["vendas_por_data", dateStr, desde ?? null],
+    enabled: !!dateStr,
+    queryFn: () => fetchVendasPorData(dateStr, desde),
   });
 }
 

@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/formatUtils";
 import { gerarPdfFechamento } from "../../utils/closingPdf";
 import { useFechamentosCaixa, type FechamentoCaixa } from "../../hooks/useFechamentosCaixa";
 import { useToast } from "@/hooks/use-toast";
+import { periodoDe } from "@/lib/fechamentoPeriodos";
 import {
   Select,
   SelectContent,
@@ -32,6 +33,11 @@ export function FechamentosHistory() {
     somenteDivergencia,
   });
 
+  // Fechamentos refeitos com senha do administrador continuam aqui, marcados como substituídos.
+  const substituidos = new Set(fechamentos.map((f) => f.quantidades?.periodo?.substitui).filter(Boolean));
+  const horaFim = (f: FechamentoCaixa) =>
+    new Date(periodoDe(f).fim).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
   const baixarPdf = (f: FechamentoCaixa) => {
     if (!f.quantidades) return;
     gerarPdfFechamento({
@@ -41,6 +47,7 @@ export function FechamentosHistory() {
       operador: f.fechado_por_nome || undefined,
       dataFechamento: f.data_fechamento,
       estoque: f.estoque_final || [],
+      periodo: f.quantidades.periodo?.fim ? periodoDe(f) : undefined,
     });
   };
 
@@ -156,6 +163,10 @@ export function FechamentosHistory() {
                     <Badge variant={f.tipo === "total" ? "default" : "secondary"}>
                       {f.tipo === "total" ? "Total" : "Parcial"}
                     </Badge>
+                    <span className="ml-2 text-xs text-muted-foreground">{horaFim(f)}</span>
+                    {substituidos.has(f.id) && (
+                      <Badge variant="outline" className="ml-2 text-xs">substituído</Badge>
+                    )}
                     {f.tem_divergencia && (
                       <Badge variant="destructive" className="ml-2 gap-1">
                         <AlertTriangle className="h-3 w-3" />

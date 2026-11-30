@@ -11,15 +11,16 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 interface Props {
   /** Data do fechamento (YYYY-MM-DD) */
   date: string;
+  desde?: string | null;
 }
 
 /**
  * Conferência de valores separada por categoria (Dinheiro, PIX, Cartão).
  * As demais formas de pagamento entram apenas como conferência de quantidade.
  */
-export function ValueConferenceSection({ date }: Props) {
+export function ValueConferenceSection({ date, desde }: Props) {
   const { conferiveis, outras, agregados, totalAgregadosQtd, totalAgregadosValor, totalAgregadosAAcertar } =
-    useResumoPagamentos(date);
+    useResumoPagamentos(date, desde);
   const [conferido, setConferido] = useState<Record<string, string>>({});
 
   return (

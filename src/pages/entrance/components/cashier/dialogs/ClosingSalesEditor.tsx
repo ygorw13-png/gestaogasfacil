@@ -24,12 +24,14 @@ const formatBRL = (v: number) =>
 interface ClosingSalesEditorProps {
   /** Data do fechamento no formato YYYY-MM-DD */
   date: string;
+  /** Corte do último fechamento: só mostra vendas depois dele */
+  desde?: string | null;
 }
 
 /** Lista as vendas da data do fechamento permitindo lançar, editar e cancelar antes de fechar. */
-export function ClosingSalesEditor({ date }: ClosingSalesEditorProps) {
+export function ClosingSalesEditor({ date, desde }: ClosingSalesEditorProps) {
   const dateObj = useMemo(() => new Date(`${date}T00:00:00`), [date]);
-  const { data: sales = [], isLoading } = useSalesHistory(dateObj, dateObj);
+  const { data: sales = [], isLoading } = useSalesHistory(dateObj, dateObj, desde);
   const { handleNewSaleSubmit } = useCashier();
   const [novaVendaOpen, setNovaVendaOpen] = useState(false);
 

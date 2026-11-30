@@ -2,13 +2,13 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { ObservationsSection } from "../../ObservationsSection";
 import { useEffect, useMemo, useState } from "react";
-import { FileText, CalendarIcon, AlertTriangle, Save, Loader2 } from "lucide-react";
+import { FileText, CalendarIcon, AlertTriangle, Save, Loader2, Lock, Info } from "lucide-react";
 import { ClosingTypeTabs } from "../ClosingTypeTabs";
 import { CashierData, PartialClosing } from "../../../types/cashierTypes";
 import { SummarySection } from "./SummarySection";
 import { ClosingSalesEditor } from "./ClosingSalesEditor";
 import { PaymentBreakdownPanel } from "./PaymentBreakdownPanel";
-import { prepareAdaptedSalesData, buildCashierDataFromVendasPorData } from "../../../utils/closingCalculations";
+import { buildCashierDataFromVendasPorData } from "../../../utils/closingCalculations";
 import { gerarPdfFechamento } from "../../../utils/closingPdf";
 import {
   RemainingStockSection,
@@ -18,13 +18,19 @@ import {
 import {
   useRegistrarMovimentacao,
   useSaldoPortariaDia,
+  fetchSaldoPortariaDia,
+  type SaldoDiaProduto,
   produtoLabel,
   type PortariaProduto,
 } from "../../../hooks/usePortariaStock";
-import { useVendasPorData } from "../../../hooks/useVendasPorData";
-import { useResumoPagamentos } from "../../../hooks/useResumoPagamentos";
+import { useVendasPorData, fetchVendasPorData } from "../../../hooks/useVendasPorData";
+import { fetchSalesHistory } from "../../../hooks/useSalesHistory";
+import { useResumoPagamentos, resumirPagamentos } from "../../../hooks/useResumoPagamentos";
 import { useDespesasPorData } from "../../../hooks/useDespesasPorData";
-import { useSalvarFechamento, useFechamentoPorData } from "../../../hooks/useFechamentosCaixa";
+import { useSalvarFechamento, useFechamentosDoDia } from "../../../hooks/useFechamentosCaixa";
+import { situacaoDoDia, composicaoDoTotal, periodoDe } from "@/lib/fechamentoPeriodos";
+import { AutorizacaoAdminDialog, type AutorizacaoAdmin } from "./AutorizacaoAdminDialog";
+import { formatCurrency } from "@/lib/formatUtils";
 
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -62,6 +68,7 @@ const DRAFT_KEY = "portaria:fechamento:rascunho";
 // Dia da portaria (mesmo dia que o banco usa; ver src/lib/g1/dataPortaria.ts).
 const todayStr = () => hojePortaria();
 const isSameDayAsToday = (dateStr: string) => dateStr === todayStr();
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const toDateStr = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
@@ -88,16 +95,41 @@ export function CashierClosingForm({
   const [draftInfo, setDraftInfo] = useState<string | null>(null);
   const [motivoAlteracao, setMotivoAlteracao] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [autorizacao, setAutorizacao] = useState<AutorizacaoAdmin | null>(null);
+  const [pedirSenha, setPedirSenha] = useState(false);
 
 
   const registrar = useRegistrarMovimentacao();
   const salvarFechamento = useSalvarFechamento();
-  const { data: vendasPorData, refetch: refetchVendasPorData } = useVendasPorData(closingDate);
-  const { data: saldo } = useSaldoPortariaDia(closingDate);
-  const { data: fechamentoExistente } = useFechamentoPorData(closingDate);
-  const { categorias, agregados, totalAgregadosQtd, totalAgregadosValor, totalAgregadosProdutos, totalAgregadosAAcertar } =
-    useResumoPagamentos(closingDate);
-  const { data: despesasDia = [] } = useDespesasPorData(closingDate);
+  // Fechamentos já salvos nesta data: cada parcial corta o dia e o próximo começa zerado.
+  const { data: fechamentosDia = [], refetch: refetchFechamentosDia } = useFechamentosDoDia(closingDate);
+  const dia = useMemo(() => situacaoDoDia(fechamentosDia), [fechamentosDia]);
+  // Refazer o último fechamento só com a senha do administrador
+  const alvo = autorizacao ? dia.ultimo : null;
+  const refazendo = !!alvo;
+  const diaFechado = dia.diaFechado && !refazendo;
+  // Parcial: só o que veio depois do último corte. Total: o dia inteiro.
+  const desde = closingType === "total" ? null : alvo ? periodoDe(alvo).inicio : dia.inicioProximo;
+
+  const { data: vendasPorData } = useVendasPorData(closingDate, desde);
+  const { data: saldo } = useSaldoPortariaDia(closingDate, desde);
+  const resumoTela = useResumoPagamentos(closingDate, desde);
+  const { data: despesasDia = [] } = useDespesasPorData(closingDate, desde);
+
+  const encerrarAutorizacao = () => {
+    autorizacao?.cliente.auth.signOut({ scope: "local" }).catch(() => undefined);
+    setAutorizacao(null);
+    setMotivoAlteracao("");
+  };
+  // A autorização vale para um fechamento de uma data: trocar a data encerra.
+  useEffect(() => {
+    if (autorizacao) encerrarAutorizacao();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closingDate]);
+  // Ao refazer, o tipo é o do fechamento que está sendo refeito.
+  useEffect(() => {
+    if (alvo && closingType !== alvo.tipo) setClosingType(alvo.tipo);
+  }, [alvo, closingType]);
   const { toast } = useToast();
 
 
@@ -154,13 +186,12 @@ export function CashierClosingForm({
 
   // Dia atual e retroativo usam a mesma fonte (vendas entregues no dia, com
   // divisão por forma de pagamento). O estado local do caixa só guarda o total.
-  const selectedDateCashierData = useMemo(
-    () =>
-      vendasPorData || isRetroactive
-        ? buildCashierDataFromVendasPorData(vendasPorData)
-        : cashierData,
-    [isRetroactive, vendasPorData, cashierData]
-  );
+  const selectedDateCashierData = useMemo(() => buildCashierDataFromVendasPorData(vendasPorData), [vendasPorData]);
+
+  // Fechamento total: parciais já retirados e o que entrou depois do último.
+  const parciaisDoDia = closingType === "total" ? dia.parciais : [];
+  const composicao =
+    parciaisDoDia.length > 0 ? composicaoDoTotal(parciaisDoDia, selectedDateCashierData.totalSales) : null;
 
   const selectedDateSales = useMemo(() => {
     if (!isRetroactive) return null;
@@ -189,13 +220,10 @@ export function CashierClosingForm({
     }
   };
 
-  const buildEstoque = () =>
+  type SaldoMap = Record<PortariaProduto, SaldoDiaProduto> | undefined;
+  const buildEstoque = (saldo: SaldoMap) =>
     PRODUCTS.map((p) => {
-      const vendas = isRetroactive
-        ? p === "agua"
-          ? selectedDateSales?.water ?? 0
-          : selectedDateSales?.[p.toLowerCase() as "p13" | "p20" | "p45"] ?? 0
-        : saldo?.[p]?.vendas_dia ?? 0;
+      const vendas = saldo?.[p]?.vendas_dia ?? 0;
       return {
         produto: produtoLabel(p),
         vendas,
@@ -206,7 +234,7 @@ export function CashierClosingForm({
       };
     });
 
-  const buildMovimento = () =>
+  const buildMovimento = (saldo: SaldoMap) =>
     PRODUCTS.map((p) => {
       const s = saldo?.[p];
       return {
@@ -221,15 +249,24 @@ export function CashierClosingForm({
       };
     });
 
-  const handleGerarPdf = (data?: CashierData) => {
-    const baseData = data ?? selectedDateCashierData;
+  /** `retrato` = leitura feita no instante do corte (ao salvar); sem ele usa o que está na tela. */
+  const handleGerarPdf = (retrato?: { cashier: CashierData; saldo: SaldoMap; resumo: ReturnType<typeof resumirPagamentos>; fim: string }) => {
+    const baseData = retrato?.cashier ?? selectedDateCashierData;
+    const saldoPdf = retrato ? retrato.saldo : saldo;
+    const { categorias, agregados, totalAgregadosQtd, totalAgregadosValor, totalAgregadosProdutos, totalAgregadosAAcertar } =
+      retrato?.resumo ?? resumoTela;
+    const comp = parciaisDoDia.length > 0 ? composicaoDoTotal(parciaisDoDia, baseData.totalSales) : null;
     gerarPdfFechamento({
       tipo: closingType,
       cashierData: baseData,
       observacoes: observations,
-      motivoAlteracao: fechamentoExistente ? motivoAlteracao : undefined,
+      motivoAlteracao: refazendo ? motivoAlteracao : undefined,
+      autorizadoPor: refazendo ? autorizacao?.nome : undefined,
+      periodo: { inicio: desde, fim: retrato?.fim ?? new Date().toISOString() },
+      parciais: comp?.parciais,
+      depoisDoUltimo: comp?.depoisDoUltimo,
       dataFechamento: closingDate,
-      estoque: buildEstoque(),
+      estoque: buildEstoque(saldoPdf),
       categorias: categorias
         .filter((c) => !c.agregado)
         .map((c) => ({
@@ -253,7 +290,7 @@ export function CashierClosingForm({
         origem: d.origem_dinheiro,
         valor: d.valor,
       })),
-      movimento: buildMovimento(),
+      movimento: buildMovimento(saldoPdf),
     });
     toast({
       title: "PDF gerado",
@@ -284,13 +321,17 @@ export function CashierClosingForm({
     }
 
 
-    if (fechamentoExistente && motivoAlteracao.trim().length < 5) {
+    if (diaFechado) {
       toast({
-        title: "Motivo obrigatório",
-        description:
-          "Já existe um fechamento salvo nesta data. Informe o motivo da alteração antes de salvar novamente.",
+        title: "Dia já fechado",
+        description: "Este dia já tem fechamento total. Para alterar, é necessária a senha do administrador.",
         variant: "destructive",
       });
+      return;
+    }
+
+    if (refazendo && motivoAlteracao.trim().length < 5) {
+      toast({ title: "Motivo obrigatório", description: "Informe o motivo da alteração do fechamento.", variant: "destructive" });
       return;
     }
 
@@ -312,8 +353,30 @@ export function CashierClosingForm({
 
     // Retrato no instante de corte: relê as vendas do dia agora. Se a leitura
     // falhar, nada é gravado (não salvar zeros como se fossem o caixa real).
-    const fresh = await refetchVendasPorData();
-    if (fresh.error || !fresh.data) {
+    // Vendas, formas de pagamento e estoque são lidos juntos, até o mesmo instante,
+    // para o relatório não misturar leituras de momentos diferentes.
+    const fim = new Date().toISOString();
+    const dObj = new Date(`${closingDate}T00:00:00`);
+    let retrato: { cashier: CashierData; saldo: SaldoMap; resumo: ReturnType<typeof resumirPagamentos>; fim: string };
+    try {
+      const [atuais, vendasF, salesF, saldoF] = await Promise.all([
+        refetchFechamentosDia(),
+        fetchVendasPorData(closingDate, desde, fim),
+        fetchSalesHistory(dObj, dObj, desde, fim),
+        fetchSaldoPortariaDia(closingDate, desde, fim),
+      ]);
+      if (atuais.error || !atuais.data) throw new Error("fechamentos");
+      if ((situacaoDoDia(atuais.data).ultimo?.id ?? null) !== (dia.ultimo?.id ?? null)) {
+        setSubmitting(false);
+        toast({
+          title: "Outro fechamento acabou de ser salvo",
+          description: "Nada foi salvo. Confira os valores atualizados e confirme de novo.",
+          variant: "destructive",
+        });
+        return;
+      }
+      retrato = { cashier: buildCashierDataFromVendasPorData(vendasF), saldo: saldoF, resumo: resumirPagamentos(salesF), fim };
+    } catch {
       setSubmitting(false);
       toast({
         title: "Não foi possível ler as vendas do dia",
@@ -322,7 +385,7 @@ export function CashierClosingForm({
       });
       return;
     }
-    const snapshot = buildCashierDataFromVendasPorData(fresh.data);
+    const snapshot = retrato.cashier;
 
     // Para fechamento total, registrar snapshot por produto (com ajuste se houver divergência)
     if (closingType === "total") {
@@ -372,12 +435,14 @@ export function CashierClosingForm({
         data_fechamento: closingDate,
         tipo: closingType,
         cashierData: snapshot,
-        estoque: buildEstoque(),
+        estoque: buildEstoque(retrato.saldo),
         divergencias,
-        observacoes: fechamentoExistente
-          ? `${observations}${observations ? "\n" : ""}[Alteração após fechamento] ${motivoAlteracao}`
+        observacoes: refazendo
+          ? `${observations}${observations ? "\n" : ""}[Fechamento refeito — autorizado por ${autorizacao?.nome}] ${motivoAlteracao}`
           : observations,
         retroativo: isRetroactive,
+        periodo: { inicio: desde, fim, substitui: alvo?.id ?? null, autorizadoPor: refazendo ? autorizacao?.nome ?? null : null },
+        cliente: refazendo ? autorizacao?.cliente : undefined,
       });
     } catch (err: any) {
       setSubmitting(false);
@@ -390,7 +455,8 @@ export function CashierClosingForm({
     }
 
     // Gera automaticamente o PDF para imprimir e anexar ao envelope
-    handleGerarPdf(snapshot);
+    handleGerarPdf(retrato);
+    if (refazendo) encerrarAutorizacao();
 
     try {
       localStorage.removeItem(DRAFT_KEY);
@@ -410,21 +476,19 @@ export function CashierClosingForm({
 
 
 
-  // Converter totalSalesSinceLastPartial para um formato compatível com CashierData
-  const adaptedSalesData = prepareAdaptedSalesData(selectedDateCashierData, totalSalesSinceLastPartial.amount);
-
-  const inventoryData = PRODUCTS.map((p) => ({
-    product: p === "agua" ? "Água" : p,
-    initial: 0,
-    additions: 0,
-    sales:
-      isRetroactive && selectedDateSales
-        ? p === "agua"
-          ? selectedDateSales.water
-          : selectedDateSales[p.toLowerCase() as "p13" | "p20" | "p45"]
-        : selectedDateCashierData.totalSales,
-    final: remaining[p].cheios,
-  }));
+  const inventoryData = PRODUCTS.map((p) => {
+    const sp = saldo?.[p];
+    const initial = sp?.abertura_cheios ?? 0;
+    const additions = (sp?.patio_recebido_cheios ?? 0) - (sp?.patio_enviado_cheios ?? 0);
+    const sales = sp?.vendas_dia ?? 0;
+    return {
+      product: p === "agua" ? "Água" : p,
+      initial,
+      additions,
+      sales,
+      final: closingType === "total" ? remaining[p].cheios : initial + additions - sales,
+    };
+  });
 
   const isSaving = submitting || registrar.isPending || salvarFechamento.isPending;
 
@@ -433,8 +497,8 @@ export function CashierClosingForm({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <ClosingTypeTabs
           type={closingType}
-          setType={setClosingType}
-          partialCount={partialClosings.length}
+          setType={(v) => { if (!refazendo) setClosingType(v); }}
+          partialCount={dia.parciais.length}
         />
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground whitespace-nowrap">Data do fechamento:</span>
@@ -519,43 +583,77 @@ export function CashierClosingForm({
         </Alert>
       )}
 
-      <SummarySection
-        isPartialClosing={closingType === "partial"}
-        partialClosings={partialClosings}
-        cashierData={selectedDateCashierData}
-        adaptedSalesData={adaptedSalesData}
-        inventoryData={inventoryData}
-        date={closingDate}
+      {refazendo ? (
+        <Alert className="border-amber-500/60">
+          <Lock className="h-4 w-4" />
+          <AlertTitle>Alterando o fechamento {alvo!.tipo === "total" ? "total" : "parcial"} das {hora(periodoDe(alvo!).fim)}</AlertTitle>
+          <AlertDescription className="space-y-2">
+            <p className="text-sm">
+              Autorizado por {autorizacao!.nome} (administrador). Ao confirmar, o novo fechamento substitui o anterior, que continua no histórico.
+            </p>
+            <Button type="button" size="sm" variant="outline" onClick={encerrarAutorizacao}>Desistir da alteração</Button>
+          </AlertDescription>
+        </Alert>
+      ) : dia.ultimo ? (
+        <Alert variant={diaFechado ? "destructive" : "default"}>
+          {diaFechado ? <Lock className="h-4 w-4" /> : <Info className="h-4 w-4" />}
+          <AlertTitle>
+            {diaFechado
+              ? `Dia já fechado (fechamento total às ${hora(periodoDe(dia.total!).fim)})`
+              : `Último fechamento parcial às ${hora(periodoDe(dia.ultimo).fim)} · ${formatCurrency(dia.ultimo.total_vendas)}`}
+          </AlertTitle>
+          <AlertDescription className="space-y-2">
+            <p className="text-sm">
+              {diaFechado
+                ? "Para alterar este fechamento é necessária a senha do administrador."
+                : closingType === "partial"
+                  ? "O caixa foi zerado nesse horário: abaixo aparece só o que foi movimentado depois. O fechamento total do dia junta todos os parciais."
+                  : "O total do dia junta os fechamentos parciais e o que foi movimentado depois do último."}
+            </p>
+            <Button type="button" size="sm" variant="outline" className="gap-2" onClick={() => setPedirSenha(true)}>
+              <Lock className="h-3.5 w-3.5" />
+              Alterar o que já foi fechado (senha do administrador)
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <AutorizacaoAdminDialog
+        open={pedirSenha}
+        onOpenChange={setPedirSenha}
+        descricao="Alterar um fechamento já salvo exige a senha de um administrador. O fechamento anterior fica guardado no histórico."
+        onAutorizado={setAutorizacao}
       />
 
-      <ClosingSalesEditor date={closingDate} />
+      <SummarySection
+        cashierData={selectedDateCashierData}
+        inventoryData={inventoryData}
+        date={closingDate}
+        desde={desde}
+        composicao={composicao}
+      />
 
-      <PaymentBreakdownPanel date={closingDate} />
+      <ClosingSalesEditor date={closingDate} desde={desde} />
+
+      <PaymentBreakdownPanel date={closingDate} desde={desde} />
 
 
       {closingType === "total" && (
         <RemainingStockSection value={remaining} onChange={setRemaining} date={closingDate} />
       )}
 
-      {fechamentoExistente && (
+      {refazendo && (
         <div className="space-y-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3">
           <Label htmlFor="motivo-alteracao" className="flex items-center gap-2 text-sm font-medium">
             <AlertTriangle className="h-4 w-4" />
             Motivo da alteração (obrigatório)
           </Label>
-          <p className="text-xs text-muted-foreground">
-            Esta data já possui um fechamento salvo em{" "}
-            {new Date(fechamentoExistente.created_at).toLocaleString("pt-BR", {
-              dateStyle: "short",
-              timeStyle: "short",
-            })}
-            . Explique o motivo — ele será impresso no PDF.
-          </p>
+          <p className="text-xs text-muted-foreground">O motivo e o nome do administrador saem impressos no PDF.</p>
           <Textarea
             id="motivo-alteracao"
             value={motivoAlteracao}
             onChange={(e) => setMotivoAlteracao(e.target.value)}
-            placeholder="Ex.: venda lançada com atraso pelo entregador"
+            placeholder="Ex.: promissória lançada depois do fechamento"
             className="min-h-[70px] resize-none"
           />
         </div>
@@ -599,7 +697,7 @@ export function CashierClosingForm({
           <FileText className="h-4 w-4" />
           Gerar PDF
         </Button>
-        <Button type="button" onClick={() => handleSubmit()} disabled={isSaving || bloqueioTotal} className="gap-2">
+        <Button type="button" onClick={() => handleSubmit()} disabled={isSaving || bloqueioTotal || diaFechado} className="gap-2">
           {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
           {isSaving
             ? "Registrando fechamento..."

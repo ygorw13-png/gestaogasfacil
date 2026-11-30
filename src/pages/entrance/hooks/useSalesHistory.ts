@@ -36,29 +36,26 @@ const endOf = (d: Date) => {
 const COLS =
   "id, client_name, product, quantity, price, payment_method, delivered_at, created_at, status, delivery_person, reseller_id";
 
-export function useSalesHistory(from: Date, to: Date) {
+/** `desde`/`ate` (ISO) recortam o período de um fechamento de caixa. */
+export async function fetchSalesHistory(from: Date, to: Date, desde?: string | null, ate?: string | null): Promise<HistorySale[]> {
   const start = startOf(from).toISOString();
   const end = endOf(to).toISOString();
-
-  return useQuery({
-    queryKey: ["sales_history", start, end],
-    refetchInterval: 60000,
-    queryFn: async (): Promise<HistorySale[]> => {
-      const [entregues, cancelados] = await Promise.all([
-        supabase
-          .from("orders")
-          .select(COLS)
-          .in("status", ["delivered", "cancelled"])
-          .gte("delivered_at", start)
-          .lte("delivered_at", end),
-        supabase
-          .from("orders")
-          .select(COLS)
-          .eq("status", "cancelled")
-          .is("delivered_at", null)
-          .gte("created_at", start)
-          .lte("created_at", end),
-      ]);
+      let qe = supabase
+        .from("orders")
+        .select(COLS)
+        .in("status", ["delivered", "cancelled"])
+        .gte("delivered_at", start)
+        .lte("delivered_at", end);
+      let qc = supabase
+        .from("orders")
+        .select(COLS)
+        .eq("status", "cancelled")
+        .is("delivered_at", null)
+        .gte("created_at", start)
+        .lte("created_at", end);
+      if (desde) { qe = qe.gt("delivered_at", desde); qc = qc.gt("created_at", desde); }
+      if (ate) { qe = qe.lte("delivered_at", ate); qc = qc.lte("created_at", ate); }
+      const [entregues, cancelados] = await Promise.all([qe, qc]);
 
       if (entregues.error) throw entregues.error;
       if (cancelados.error) throw cancelados.error;
@@ -107,7 +104,16 @@ export function useSalesHistory(from: Date, to: Date) {
           };
         })
         .sort((a, b) => b.date.getTime() - a.date.getTime());
-    },
+}
+
+export function useSalesHistory(from: Date, to: Date, desde?: string | null) {
+  const start = startOf(from).toISOString();
+  const end = endOf(to).toISOString();
+
+  return useQuery({
+    queryKey: ["sales_history", start, end, desde ?? null],
+    refetchInterval: 60000,
+    queryFn: () => fetchSalesHistory(from, to, desde),
   });
 }
 

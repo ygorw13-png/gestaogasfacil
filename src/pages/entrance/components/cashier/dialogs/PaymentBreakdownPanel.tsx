@@ -7,12 +7,13 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 interface Props {
   /** Data do fechamento (YYYY-MM-DD) */
   date: string;
+  desde?: string | null;
 }
 
 /** Painel compacto com a quantidade e o valor vendido por categoria de pagamento. */
-export function PaymentBreakdownPanel({ date }: Props) {
+export function PaymentBreakdownPanel({ date, desde }: Props) {
   const { categorias, agregados, totalAgregadosQtd, totalAgregadosValor, totalAgregadosAAcertar, totalQtd, totalValor, isLoading } =
-    useResumoPagamentos(date);
+    useResumoPagamentos(date, desde);
 
   const pagamentos = categorias.filter((c) => !c.agregado);
 

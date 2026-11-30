@@ -50,7 +50,16 @@ export interface ClosingPdfInput {
   agregados?: { quantidade: number; valor: number; produtos: { p13: number; p20: number; p45: number; water: number }; aAcertar?: number };
   despesas?: PdfDespesa[];
   movimento?: PdfMovimentoProduto[];
+  /** Período coberto por este fechamento (ISO). inicio null = desde o começo do dia */
+  periodo?: { inicio: string | null; fim: string };
+  /** Fechamento total: parciais já retirados no dia e o que entrou depois do último */
+  parciais?: { fim: string; por?: string | null; total: number }[];
+  depoisDoUltimo?: number;
+  /** Administrador que autorizou refazer o fechamento */
+  autorizadoPor?: string;
 }
+
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 const AZUL: [number, number, number] = [30, 64, 175];
 
@@ -78,6 +87,10 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
     agregados,
     despesas,
     movimento,
+    periodo,
+    parciais,
+    depoisDoUltimo,
+    autorizadoPor,
   } = input;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -87,7 +100,8 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
   doc.text("Fechamento de Caixa - Portaria", pageWidth / 2, 12, { align: "center" });
   doc.setFontSize(9);
   doc.text(
-    `${tipo === "total" ? "Fechamento total" : "Fechamento parcial"}  |  ${dataHora(dataFechamento)}`,
+    `${tipo === "total" ? "Fechamento total" : "Fechamento parcial"}  |  ${dataHora(dataFechamento)}` +
+      (periodo ? `  |  ${periodo.inicio ? `das ${hora(periodo.inicio)}` : "do início do dia"} às ${hora(periodo.fim)}` : ""),
     pageWidth / 2,
     17,
     { align: "center" }
@@ -98,12 +112,17 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
 
   // 1) Formas de pagamento — valor + quantidade por produto
   const linhasPagamento: (string | number)[][] = [];
+  const somaProd = { p13: 0, p20: 0, p45: 0, water: 0 };
+  const somarProd = (p: { p13: number; p20: number; p45: number; water: number }) => {
+    somaProd.p13 += p.p13 || 0; somaProd.p20 += p.p20 || 0; somaProd.p45 += p.p45 || 0; somaProd.water += p.water || 0;
+  };
   let somaQtd = 0;
   let somaValor = 0;
 
   if (categorias && categorias.length > 0) {
     categorias.forEach((c) => {
       somaQtd += c.quantidade;
+      somarProd(c.produtos);
       somaValor += c.valor;
       linhasPagamento.push([
         c.label,
@@ -117,6 +136,7 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
     });
     if (agregados && agregados.quantidade > 0) {
       somaQtd += agregados.quantidade;
+      somarProd(agregados.produtos);
       somaValor += agregados.valor;
       linhasPagamento.push([
         "Agregados (total)",
@@ -153,7 +173,11 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
     startY: yTitulo1 + 2,
     head: [["Forma de pagamento", "P13", "P20", "P45", "Água", "Qtd.", "Valor R$"]],
     body: linhasPagamento,
-    foot: [["TOTAL", "", "", "", "", somaQtd || "-", formatCurrency(somaValor || cashierData.totalSales)]],
+    foot: [[
+      "TOTAL",
+      ...[somaProd.p13, somaProd.p20, somaProd.p45, somaProd.water, somaQtd].map((n) => ({ content: n ? String(n) : "-", styles: { halign: "center" as const } })),
+      { content: formatCurrency(somaValor || cashierData.totalSales), styles: { halign: "right" as const } },
+    ]],
     theme: "grid",
     headStyles: { fillColor: AZUL, fontSize: 8, minCellHeight: 5 },
     footStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: "bold", fontSize: 8 },
@@ -177,6 +201,22 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
     doc.setTextColor(0, 0, 0);
     return yT + 2;
   };
+
+  // Fechamento total: o que já tinha sido retirado em cada parcial e o que entrou depois
+  if (tipo === "total" && parciais && parciais.length > 0) {
+    autoTable(doc, {
+      startY: titulo("Fechamentos parciais do dia (já incluídos no total acima)"),
+      head: [["Parcial", "Fechado às", "Por", "Valor R$"]],
+      body: [
+        ...parciais.map((p, i) => [`${i + 1}º parcial`, hora(p.fim), p.por || "-", formatCurrency(p.total)]),
+        ["Depois do último parcial", "-", "-", formatCurrency(depoisDoUltimo ?? 0)],
+      ],
+      theme: "grid",
+      headStyles: { fillColor: AZUL, fontSize: 8, minCellHeight: 5 },
+      styles: { fontSize: 8, cellPadding: 1.5 },
+      columnStyles: { 3: { halign: "right", cellWidth: 28 } },
+    });
+  }
 
   // 2) Movimentação do dia (abertura, pátio, vazios) — compacta
   if (movimento && movimento.length > 0) {
@@ -246,7 +286,7 @@ export function gerarPdfFechamento(input: ClosingPdfInput) {
   // Motivo da alteração e observações (sem quebra de página)
   if (motivoAlteracao?.trim()) {
     doc.setFontSize(9);
-    doc.text("Motivo da alteração após o fechamento:", 14, y);
+    doc.text(`Fechamento refeito${autorizadoPor ? ` — autorizado por ${autorizadoPor} (administrador)` : ""}. Motivo:`, 14, y);
     y += 4;
     doc.setFontSize(8);
     doc.text(doc.splitTextToSize(motivoAlteracao, pageWidth - 28), 14, y);

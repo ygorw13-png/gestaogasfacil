@@ -13,15 +13,16 @@ export interface DespesaDia {
 }
 
 /** Despesas lançadas em uma data específica (usado no fechamento de caixa). */
-export function useDespesasPorData(date: string) {
+export function useDespesasPorData(date: string, desde?: string | null) {
   return useQuery({
-    queryKey: ["despesas_por_data", date],
+    queryKey: ["despesas_por_data", date, desde ?? null],
     queryFn: async (): Promise<DespesaDia[]> => {
-      const { data, error } = await (supabase as any)
+      let q = (supabase as any)
         .from("despesas")
         .select("id, descricao, categoria, tipo, valor, origem_dinheiro, colaborador_nome, veiculo_placa")
-        .eq("data", date)
-        .order("criado_em", { ascending: true });
+        .eq("data", date);
+      if (desde) q = q.gt("criado_em", desde);
+      const { data, error } = await q.order("criado_em", { ascending: true });
       if (error) throw error;
       return (data || []).map((d: any) => ({
         id: d.id,

@@ -171,3 +171,8 @@ Ver `docs/DECISOES_PENDENTES.md`.
 - [x] Testado: `menusOcultos.test.ts`, `tarefasPainel.test.ts` e `shortcuts.test.ts` — 9/9; build OK.
 - [x] Aplicado no Cloud em 30/11/2026: migração 0022 (= candidato 020, coluna aditiva; conferida no banco, nenhuma loja com menu oculto).
 - [ ] Pendente: conferir no navegador com login; publicar.
+
+## Fechamento parcial zera o caixa (30/11/2026)
+- [x] Implementado (só telas, sem migração): cada fechamento parcial corta o dia e o próximo mostra só o que veio depois; o total do dia lista os parciais e o que entrou depois do último; dia com fechamento total fica travado; alterar o último fechamento só com senha de administrador da mesma empresa (o novo substitui, o anterior fica no histórico como "substituído"); vendas, formas de pagamento e estoque do PDF são lidos até o mesmo instante (era a causa de 37 × 38 P13); linha TOTAL do PDF mostra a soma por produto; tabela de estoque do resumo passou a usar dados reais.
+- [x] Testado: `src/lib/fechamentoPeriodos.test.ts` 10/10; build OK.
+- [ ] Pendente: conferir no navegador com login; publicar. A senha do administrador é conferida pelo login do sistema, mas o banco ainda aceita que um operador grave fechamentos direto (regra de inserção já existente); reforço no banco exigiria candidato novo.

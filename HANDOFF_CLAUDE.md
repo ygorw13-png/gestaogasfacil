@@ -365,3 +365,6 @@ Endpoint `https://dufsbwslvnucptjwvtvd.supabase.co/functions/v1/whatsapp-desktop
 
 ## 30/11/2026 — Ativar/desativar menus (candidato 020)
 Telas prontas no preview (Configurações → Menus, admin). Candidato `g1/candidate/sql/020_menus_ocultos.sql` (coluna aditiva) aplicado no Cloud como drizzle 0022 (30/11/2026, autorizado pelo dono); padrão vazio = nada oculto. Sem suíte SQL própria (coluna sem regra nova; gravação usa as políticas admin já existentes). Complemento em 30/11: módulo desativado não gera tarefas/alertas no Painel/Dashboard, atalhos de lançamento ou abas internas ligadas; Frota desativada remove Combustível/Manutenção de Despesas; histórico e bloqueios de estoque/entrega/caixa permanecem. Testes unitários 9/9. Não publicado; conferência com login pendente.
+
+## 30/11/2026 — Fechamento parcial zera o caixa
+Só telas (sem migração): período do fechamento em `fechamentos_caixa.quantidades.periodo` ({inicio, fim, substitui, autorizadoPor}); regras em `src/lib/fechamentoPeriodos.ts`; hooks de vendas/estoque/despesas aceitam `desde`; refazer o último fechamento exige senha de administrador (`AutorizacaoAdminDialog`, sessão só em memória) e grava em nome dele. Registros antigos (sem período) contam como retrato do dia inteiro e só o último vale. Testes 10/10. Não publicado; sem conferência com login; sem reforço no banco para a autorização.

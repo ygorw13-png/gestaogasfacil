@@ -1,82 +1,52 @@
-
 import { PaymentSummary } from "../../PaymentSummary";
 import { InventoryTable } from "../../InventoryTable";
-import { CashierData, PartialClosing } from "../../../types/cashierTypes";
+import { CashierData } from "../../../types/cashierTypes";
 import { formatCurrency, formatQuantities } from "@/lib/formatUtils";
 import { ValueConferenceSection } from "./ValueConferenceSection";
-import { getTotalSalesFromPartials, getTotalQuantityFromPartials } from "../../../utils/cashierUtils";
 
 interface SummarySectionProps {
-  isPartialClosing: boolean;
-  partialClosings: PartialClosing[];
   cashierData: CashierData;
-  adaptedSalesData: CashierData;
   inventoryData: any;
   /** Data do fechamento (YYYY-MM-DD) */
   date: string;
+  /** Corte do último fechamento: os valores mostrados começam depois dele */
+  desde?: string | null;
+  /** Fechamento total: parciais já retirados no dia e o que entrou depois do último */
+  composicao?: { parciais: { id: string; fim: string; por: string | null; total: number }[]; depoisDoUltimo: number; totalDoDia: number } | null;
 }
 
-export function SummarySection({
-  isPartialClosing,
-  partialClosings,
-  cashierData,
-  adaptedSalesData,
-  inventoryData,
-  date,
-}: SummarySectionProps) {
-  // Create default inventory data if none is provided
-  const defaultInventoryData = [
-    { product: 'P13', initial: 10, additions: 0, sales: isPartialClosing ? Math.floor(adaptedSalesData.quantities.cash.p13 + adaptedSalesData.quantities.credit.p13) : Math.floor(cashierData.quantities.cash.p13 + cashierData.quantities.credit.p13), final: 10 },
-    { product: 'P20', initial: 5, additions: 0, sales: isPartialClosing ? Math.floor(adaptedSalesData.quantities.cash.p20 + adaptedSalesData.quantities.credit.p20) : Math.floor(cashierData.quantities.cash.p20 + cashierData.quantities.credit.p20), final: 5 },
-    { product: 'P45', initial: 3, additions: 0, sales: isPartialClosing ? Math.floor(adaptedSalesData.quantities.cash.p45 + adaptedSalesData.quantities.credit.p45) : Math.floor(cashierData.quantities.cash.p45 + cashierData.quantities.credit.p45), final: 3 },
-    { product: 'Água', initial: 20, additions: 0, sales: isPartialClosing ? Math.floor(adaptedSalesData.quantities.cash.water + adaptedSalesData.quantities.credit.water) : Math.floor(cashierData.quantities.cash.water + cashierData.quantities.credit.water), final: 20 },
-  ];
-  
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+export function SummarySection({ cashierData, inventoryData, date, desde, composicao }: SummarySectionProps) {
   return (
     <div className="space-y-6">
-      {!isPartialClosing && partialClosings.length > 0 && (
+      {composicao && composicao.parciais.length > 0 && (
         <div className="bg-muted p-4 rounded-md">
-          <h3 className="text-md font-medium mb-2">Resumo de Fechamentos Parciais</h3>
-          <p className="text-sm text-muted-foreground mb-2">
-            Foram realizados <span className="font-bold">{partialClosings.length}</span> fechamentos parciais hoje.
-          </p>
+          <h3 className="text-md font-medium mb-2">Fechamentos parciais do dia</h3>
           <div className="text-sm space-y-1">
-            <div className="flex justify-between">
-              <span>Total de P13 nos fechamentos parciais:</span>
-              <span className="font-medium">{getTotalQuantityFromPartials(partialClosings, 'p13')}</span>
+            {composicao.parciais.map((p, i) => (
+              <div key={p.id} className="flex justify-between gap-2">
+                <span>{i + 1}º parcial · fechado às {hora(p.fim)}{p.por ? ` · ${p.por}` : ""}</span>
+                <span className="font-medium">{formatCurrency(p.total)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between gap-2">
+              <span>Depois do último parcial</span>
+              <span className="font-medium">{formatCurrency(composicao.depoisDoUltimo)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Total de P20 nos fechamentos parciais:</span>
-              <span className="font-medium">{getTotalQuantityFromPartials(partialClosings, 'p20')}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Total de P45 nos fechamentos parciais:</span>
-              <span className="font-medium">{getTotalQuantityFromPartials(partialClosings, 'p45')}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Total de Água nos fechamentos parciais:</span>
-              <span className="font-medium">{getTotalQuantityFromPartials(partialClosings, 'water')}</span>
-            </div>
-            <div className="flex justify-between mt-2 pt-2 border-t">
-              <span>Valor total fechado parcialmente:</span>
-              <span className="font-medium">R$ {formatCurrency(getTotalSalesFromPartials(partialClosings))}</span>
+            <div className="flex justify-between gap-2 mt-2 pt-2 border-t font-medium">
+              <span>Total do dia</span>
+              <span>{formatCurrency(composicao.totalDoDia)}</span>
             </div>
           </div>
         </div>
       )}
-      
-      <PaymentSummary 
-        data={isPartialClosing ? adaptedSalesData : cashierData} 
-        formatCurrency={formatCurrency}
-        formatQuantities={formatQuantities}
-      />
-      
-      <ValueConferenceSection date={date} />
 
-      <InventoryTable 
-        data={defaultInventoryData} 
-        inventoryMovements={[]}
-      />
+      <PaymentSummary data={cashierData} formatCurrency={formatCurrency} formatQuantities={formatQuantities} />
+
+      <ValueConferenceSection date={date} desde={desde} />
+
+      <InventoryTable data={inventoryData} inventoryMovements={[]} />
     </div>
   );
 }
