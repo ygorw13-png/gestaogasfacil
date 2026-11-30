@@ -155,6 +155,13 @@
       "when": 1794864136410,
       "tag": "0021_g1_019_aviso_link",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796034452446,
+      "tag": "0022_g1_020_menus_ocultos",
+      "breakpoints": true
     }
   ]
 }

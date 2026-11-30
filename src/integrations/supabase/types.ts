@@ -969,6 +969,7 @@ export type Database = {
           email: string | null
           endereco: string | null
           id: string
+          menus_ocultos: string[]
           nome_empresa: string | null
           organization_id: string | null
           telefone: string | null
@@ -979,6 +980,7 @@ export type Database = {
           email?: string | null
           endereco?: string | null
           id?: string
+          menus_ocultos?: string[]
           nome_empresa?: string | null
           organization_id?: string | null
           telefone?: string | null
@@ -989,6 +991,7 @@ export type Database = {
           email?: string | null
           endereco?: string | null
           id?: string
+          menus_ocultos?: string[]
           nome_empresa?: string | null
           organization_id?: string | null
           telefone?: string | null

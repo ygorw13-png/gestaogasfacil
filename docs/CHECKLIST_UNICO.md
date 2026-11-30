@@ -169,4 +169,5 @@ Ver `docs/DECISOES_PENDENTES.md`.
 ## Ativar/desativar menus (candidato 020, 30/11/2026)
 - [x] Implementado: Configurações → Menus (só admin) liga/desliga menus e submenus do menu lateral; `configuracoes_sistema.menus_ocultos`; só visual, tela continua existindo; "Configurações" sempre visível; menu do entregador não muda.
 - [x] Testado: unitário `menusOcultos.test.ts` 3/3; build OK.
-- [ ] Pendente: aplicar candidato 020 no Cloud (aguarda autorização); conferir no navegador com login; publicar.
+- [x] Aplicado no Cloud em 30/11/2026: migração 0022 (= candidato 020, coluna aditiva; conferida no banco, nenhuma loja com menu oculto).
+- [ ] Pendente: conferir no navegador com login; publicar.
