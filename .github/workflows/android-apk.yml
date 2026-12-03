@@ -19,7 +19,7 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
       - run: npm install --no-audit --no-fund
-      - name: Build do site (usa o .env do repositório: mesmo login do site)
+      - name: Build do site (usa o .env do repositório, mesmo login do site)
         run: npm run build
       - name: Projeto Android
         run: |
