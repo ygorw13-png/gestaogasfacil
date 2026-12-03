@@ -7,6 +7,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { UseFormReturn } from "react-hook-form";
 import { MaintenanceExpenseFormData } from "../schemas/maintenanceExpenseSchema";
 
@@ -42,8 +43,10 @@ export function DateAndProvider({ form }: DateAndProviderProps) {
                   </Button>
                 </FormControl>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
                 <Calendar
+                  className="pointer-events-auto"
+                  locale={ptBR}
                   mode="single"
                   selected={field.value}
                   onSelect={field.onChange}
