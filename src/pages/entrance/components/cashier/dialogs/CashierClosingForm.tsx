@@ -35,11 +35,9 @@ import { formatCurrency } from "@/lib/formatUtils";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import { hojePortaria } from "@/lib/g1/dataPortaria";
@@ -69,8 +67,6 @@ const DRAFT_KEY = "portaria:fechamento:rascunho";
 const todayStr = () => hojePortaria();
 const isSameDayAsToday = (dateStr: string) => dateStr === todayStr();
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const toDateStr = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 interface Draft {
   closingType: "partial" | "total";
@@ -91,7 +87,6 @@ export function CashierClosingForm({
   const [observations, setObservations] = useState<string>("");
   const [remaining, setRemaining] = useState<RemainingStockMap>(emptyRemainingStock());
   const [closingDate, setClosingDate] = useState<string>(todayStr());
-  const [selectedDateObj, setSelectedDateObj] = useState<Date | undefined>(new Date());
   const [draftInfo, setDraftInfo] = useState<string | null>(null);
   const [motivoAlteracao, setMotivoAlteracao] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
@@ -155,10 +150,7 @@ export function CashierClosingForm({
       setClosingType(draft.closingType || "partial");
       setObservations(draft.observations || "");
       setRemaining({ ...emptyRemainingStock(), ...draft.remaining });
-      if (draft.closingDate) {
-        setClosingDate(draft.closingDate);
-        setSelectedDateObj(new Date(draft.closingDate + "T00:00:00"));
-      }
+      if (draft.closingDate) setClosingDate(draft.closingDate);
       setDraftInfo(draft.savedAt);
     } catch {
       /* rascunho inválido, ignora */
@@ -212,13 +204,6 @@ export function CashierClosingForm({
       vazios: remaining[p].vazios - (saldo[p]?.esperado_vazios ?? 0),
     })).filter((d) => d.cheios !== 0 || d.vazios !== 0);
   }, [saldo, remaining]);
-
-  const handleDateSelect = (date: Date | undefined) => {
-    setSelectedDateObj(date);
-    if (date) {
-      setClosingDate(toDateStr(date));
-    }
-  };
 
   type SaldoMap = Record<PortariaProduto, SaldoDiaProduto> | undefined;
   const buildEstoque = (saldo: SaldoMap) =>
@@ -502,37 +487,20 @@ export function CashierClosingForm({
         />
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground whitespace-nowrap">Data do fechamento:</span>
-          <Popover modal>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                className={cn(
-                  "w-full sm:w-[180px] justify-start text-left font-normal",
-                  !selectedDateObj && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {selectedDateObj ? (
-                  format(selectedDateObj, "dd/MM/yyyy", { locale: ptBR })
-                ) : (
-                  <span>Selecione uma data</span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0 z-[60]" align="start">
-              <Calendar
-                mode="single"
-                selected={selectedDateObj}
-                onSelect={handleDateSelect}
-                initialFocus
-                locale={ptBR}
-                defaultMonth={selectedDateObj}
-                disabled={(date) => date > new Date()}
-                className={cn("p-3 pointer-events-auto")}
-              />
-            </PopoverContent>
-          </Popover>
+          <div className="relative w-full sm:w-[180px]">
+            <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="date"
+              lang="pt-BR"
+              aria-label="Data do fechamento"
+              value={closingDate}
+              max={todayStr()}
+              onChange={(e) => {
+                if (e.target.value) setClosingDate(e.target.value);
+              }}
+              className="w-full pl-9"
+            />
+          </div>
         </div>
       </div>
 

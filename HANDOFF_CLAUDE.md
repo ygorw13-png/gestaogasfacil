@@ -105,6 +105,7 @@ Estrela-guia (`.lovable/north-star/north-star.md`): os clientes recebem seu gás
   portanto as mudanças de frontend da Etapa 1 e dos lotes G1 devem ser tratadas como **somente preview** até publicação revisada.
 
 ### Somente no preview (código em `src/`, não publicado)
+- Fechamento de caixa (03/12/2026): campo de data direto permite dias anteriores e limita o máximo ao dia operacional; seleção de 30/11/2026 verificada com usuário fictício no desktop e celular, sem salvar. Testes de períodos 10/10 e build OK.
 - Etapa 1 (dados fictícios eliminados: indicadores reais, Excel real, cobradores reais, `??` em zeros configurados, fechamento parcial fiel,
   pedido confirmado só após gravação, erro ≠ zero) — `g1/RELATORIO_LOTE1.md`.
 - Correções de 04/11 (preço não multiplicado por quantidade, estoque mínimo por produto etc.).
