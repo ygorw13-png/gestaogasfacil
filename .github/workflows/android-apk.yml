@@ -28,7 +28,13 @@ jobs:
           npx cap sync android
       - name: Compilar APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          for i in 1 2 3 4; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Tentativa $i falhou (servidor de pacotes limitou o acesso); aguardando..."
+            sleep $((i * 45))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: gasfacil-entregador-apk
