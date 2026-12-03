@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth";
+import { ehAppNativo, iniciarRastreioNativo } from "@/lib/nativo";
 
 export interface EntregadorLocalizacao {
   user_id: string;
@@ -19,8 +20,39 @@ export interface EntregadorLocalizacao {
 export function useTrackMyLocation(enabled: boolean, nome?: string | null) {
   const { user } = useAuth();
 
+  // App Android: rastreio contínuo em segundo plano (envia no máximo a cada 10 s).
   useEffect(() => {
-    if (!enabled || !user?.id || !("geolocation" in navigator)) return;
+    if (!enabled || !user?.id || !ehAppNativo()) return;
+    let parar: (() => Promise<void>) | undefined;
+    let cancelado = false;
+    let ultimoEnvio = 0;
+    iniciarRastreioNativo(async (p) => {
+      const agora = Date.now();
+      if (agora - ultimoEnvio < 10000) return;
+      ultimoEnvio = agora;
+      await (supabase.from("entregador_localizacoes") as any).upsert(
+        {
+          user_id: user.id,
+          nome: nome ?? null,
+          latitude: p.latitude,
+          longitude: p.longitude,
+          accuracy: p.accuracy,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
+    }).then((fn) => {
+      if (cancelado) void fn();
+      else parar = fn;
+    }).catch(() => {});
+    return () => {
+      cancelado = true;
+      if (parar) void parar();
+    };
+  }, [enabled, user?.id, nome]);
+
+  useEffect(() => {
+    if (!enabled || !user?.id || ehAppNativo() || !("geolocation" in navigator)) return;
 
     const send = () => {
       navigator.geolocation.getCurrentPosition(
