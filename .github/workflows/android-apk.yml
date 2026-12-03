@@ -2,6 +2,8 @@ name: android-apk
 # Gera o APK do app do entregador. Rode em Actions > android-apk > Run workflow e baixe o arquivo em "Artifacts".
 on:
   workflow_dispatch:
+  push:
+    branches: [app-android-entregador]
 jobs:
   apk:
     runs-on: ubuntu-latest
