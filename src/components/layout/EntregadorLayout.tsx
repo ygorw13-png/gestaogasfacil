@@ -8,6 +8,7 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { OfflineBanner } from "@/components/offline/OfflineBanner";
 import { cn } from "@/lib/utils";
 import { useAbrirPedidoDoAviso } from "@/hooks/usePushNotifications";
+import { usePushNativo } from "@/hooks/usePushNativo";
 
 const tabs = [
   { to: "/entregador/entregas", icon: Package, label: "Entregas" },
@@ -25,6 +26,7 @@ export function EntregadorLayout() {
   const { name } = useUserRole();
   useTrackMyLocation(true, name);
   useAbrirPedidoDoAviso();
+  usePushNativo(true);
 
   return (
     <div className="flex min-h-[100dvh] w-full flex-col bg-background">

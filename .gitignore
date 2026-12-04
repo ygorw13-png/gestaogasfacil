@@ -25,3 +25,6 @@ dist-ssr
 
 # Python caches
 __pycache__/
+
+# Projeto Android é gerado no CI (npx cap add android)
+/android

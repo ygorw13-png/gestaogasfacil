@@ -369,3 +369,12 @@ Telas prontas no preview (Configurações → Menus, admin). Candidato `g1/candi
 
 ## 30/11/2026 — Fechamento parcial zera o caixa
 Só telas (sem migração): período do fechamento em `fechamentos_caixa.quantidades.periodo` ({inicio, fim, substitui, autorizadoPor}); regras em `src/lib/fechamentoPeriodos.ts`; hooks de vendas/estoque/despesas aceitam `desde`; refazer o último fechamento exige senha de administrador (`AutorizacaoAdminDialog`, sessão só em memória) e grava em nome dele. Registros antigos (sem período) contam como retrato do dia inteiro e só o último vale. Testes 10/10. Não publicado; sem conferência com login; sem reforço no banco para a autorização.
+
+
+## App Android do entregador (Capacitor) — novo
+
+- Empacota o build do site (`dist`) com Capacitor 6; `appId` `com.gasfacil.entregador`; login = login do Supabase do site. APK gerado pelo workflow `android-apk` (Actions > Run workflow > Artifacts); o projeto `android/` é gerado no CI.
+- Rastreio: `src/lib/nativo.ts` + `useTrackMyLocation` (serviço em primeiro plano, grava em `entregador_localizacoes`, no máx. 1 envio/10 s). No navegador segue o comportamento antigo.
+- Push nativo (FCM): `usePushNativo` grava o token em `push_tokens_nativos` — **candidato 021 NÃO aplicado**; envio em `g1/candidate/functions/send-push-fcm/` (candidato, precisa do segredo `FCM_SERVICE_ACCOUNT_JSON`). Até lá o app não recebe push nativo.
+- Sem segredos no GitHub: o build usa o `.env` do repositório. `android-config/google-services.json` (Firebase `gasfacil-e2d13`) fica versionado.
+- Não verificado: build do APK (sem rede para instalar pacotes neste ambiente) — validar na primeira execução do workflow.

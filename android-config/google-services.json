@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "360198300282",
+    "project_id": "gasfacil-e2d13",
+    "storage_bucket": "gasfacil-e2d13.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:360198300282:android:97b43765d7fd92877fd1c3",
+        "android_client_info": {
+          "package_name": "com.gasfacil.entregador"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtamh7X7btl3ZsZv1tovfqo8DmsKNK_ps"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
